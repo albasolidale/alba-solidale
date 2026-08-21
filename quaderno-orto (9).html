@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alba Solidale — Il quaderno dell'orto</title>
+<style>
+  :root {
+    --soil-dark: #3d2b1f; --soil: #6b4a35; --soil-light: #f2e8dc;
+    --leaf: #4a7c3c; --leaf-light: #e3ede0; --leaf-dark: #2f5225;
+    --ripe: #c9862e; --ripe-light: #faeddc;
+    --ready-bg: #e3ede0; --ready-text: #2f5225;
+    --warn-bg: #f7ecd9; --warn-text: #8a5a1f;
+    --paper: #fbf7ef; --ink: #2a2420; --ink-soft: #6b6156; --danger: #a3402f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--soil-light); color: var(--ink); font-family: Georgia, 'Times New Roman', serif; line-height: 1.5; }
+  header { background: var(--leaf-dark); color: var(--leaf-light); padding: 2rem 1.5rem 1.5rem; text-align: center; border-bottom: 4px solid var(--soil); }
+  header h1 { margin: 0 0 0.25rem; font-size: 1.8rem; letter-spacing: 0.02em; }
+  header p { margin: 0; font-size: 0.95rem; opacity: 0.85; font-family: 'Courier New', monospace; }
+  main { max-width: 800px; margin: 0 auto; padding: 1.5rem; }
+  .banner { padding: 0.7rem 1rem; border-radius: 4px; margin-bottom: 0.75rem; font-size: 0.95rem; display: none; }
+  .banner.ready { background: var(--ready-bg); color: var(--ready-text); }
+  .banner.warn { background: var(--warn-bg); color: var(--warn-text); }
+  .toolbar { display: flex; justify-content: flex-end; margin-bottom: 1rem; }
+  .form-card { background: var(--paper); border: 1px solid var(--soil); border-radius: 4px; padding: 1.25rem; margin-bottom: 1.5rem; box-shadow: 3px 3px 0 var(--soil); }
+  .form-card h2 { margin: 0 0 1rem; font-size: 1.1rem; color: var(--soil-dark); }
+  .form-row { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+  .field { flex: 1; min-width: 130px; }
+  label { display: block; font-size: 0.8rem; color: var(--ink-soft); margin-bottom: 0.3rem; font-family: 'Courier New', monospace; }
+  input, textarea { width: 100%; padding: 0.5rem; border: 1px solid var(--soil); border-radius: 3px; background: white; font-family: Georgia, serif; font-size: 0.95rem; color: var(--ink); }
+  textarea { resize: vertical; min-height: 2.4rem; }
+  button { background: var(--leaf); color: white; border: none; border-radius: 3px; padding: 0.6rem 1.2rem; font-size: 0.95rem; font-family: Georgia, serif; cursor: pointer; box-shadow: 2px 2px 0 var(--leaf-dark); height: 42px; }
+  button:hover { background: var(--leaf-dark); }
+  button:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--leaf-dark); }
+  button.secondary { background: var(--paper); color: var(--soil-dark); border: 1px solid var(--soil); box-shadow: 2px 2px 0 var(--soil); height: 38px; padding: 0.4rem 0.9rem; font-size: 0.85rem; }
+  button.secondary:hover { background: var(--soil-light); }
+  .season-info { font-size: 0.85rem; color: var(--ink-soft); margin: -0.25rem 0 0.75rem; min-height: 1.2em; }
+  .error { color: var(--danger); font-size: 0.85rem; margin: -0.5rem 0 0.75rem; }
+  .plants { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .plant-card { background: var(--paper); border: 1px solid var(--soil); border-radius: 4px; padding: 1rem 1.1rem; position: relative; }
+  .plant-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 6px; background: var(--leaf); border-radius: 4px 4px 0 0; }
+  .plant-card.ready::before { background: var(--ripe); }
+  .plant-head { display: flex; justify-content: space-between; align-items: flex-start; margin: 0.4rem 0 0.4rem; gap: 0.5rem; }
+  .plant-photo { width: 48px; height: 48px; border-radius: 4px; object-fit: cover; border: 1px solid var(--soil); flex-shrink: 0; }
+  .plant-photo svg { width: 100%; height: 100%; }
+  .plant-name { font-weight: bold; font-size: 1.05rem; color: var(--soil-dark); }
+  .plant-date { font-size: 0.8rem; color: var(--ink-soft); font-family: 'Courier New', monospace; }
+  .plant-details { font-size: 0.75rem; color: var(--ink-soft); margin: 0 0 0.5rem; }
+  .plant-note { font-size: 0.82rem; color: var(--ink); background: var(--soil-light); border-radius: 3px; padding: 0.4rem 0.6rem; margin: 0 0 0.5rem; font-style: italic; }
+  .plant-fert { font-size: 0.75rem; margin: 0 0 0.5rem; }
+  .plant-fert.due { color: var(--warn-text); font-weight: bold; }
+  .plant-harvests { font-size: 0.75rem; color: var(--ink-soft); margin: 0.4rem 0 0; }
+  .del { background: transparent; box-shadow: none; color: var(--ink-soft); padding: 0.2rem 0.4rem; font-size: 0.9rem; height: auto; }
+  .del:hover { color: var(--danger); background: transparent; }
+  .progress-track { background: var(--leaf-light); border-radius: 10px; height: 8px; overflow: hidden; margin-bottom: 0.6rem; }
+  .progress-fill { height: 100%; background: var(--leaf); transition: width 0.3s; }
+  .plant-card.ready .progress-fill { background: var(--ripe); }
+  .plant-foot { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; flex-wrap: wrap; gap: 6px; }
+  .badge { padding: 0.2rem 0.6rem; border-radius: 3px; background: var(--leaf-light); color: var(--leaf-dark); font-family: 'Courier New', monospace; font-size: 0.75rem; }
+  .plant-card.ready .badge { background: var(--ripe-light); color: var(--ripe); }
+  .actions-row { display: flex; gap: 6px; margin-top: 0.6rem; flex-wrap: wrap; }
+  .harvest-form { display: none; gap: 6px; margin-top: 0.6rem; align-items: center; }
+  .harvest-form input { width: 80px; }
+  .fert-form { display: none; gap: 6px; margin-top: 0.6rem; align-items: center; flex-wrap: wrap; }
+  .fert-form input { width: 100px; }
+  .empty { text-align: center; color: var(--ink-soft); padding: 2rem 1rem; font-style: italic; }
+  footer { text-align: center; padding: 1.5rem; font-size: 0.8rem; color: var(--ink-soft); font-family: 'Courier New', monospace; }
+  @media print {
+    .form-card, .toolbar, .del, .actions-row, .harvest-form, .fert-form, footer, .banner { display: none !important; }
+    body { background: white; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>&#127807; Alba Solidale</h1>
+  <p>il quaderno dell'orto — pianta, temperatura, annaffiatura, note, foto e avviso di raccolta</p>
+</header>
+
+<main>
+  <div id="ready-banner" class="banner ready"></div>
+  <div id="rotation-banner" class="banner warn"></div>
+  <div id="companion-banner" class="banner warn"></div>
+
+  <div class="toolbar">
+    <button class="secondary" id="export-btn"><i>&#8681;</i> Esporta elenco (CSV)</button>
+    &nbsp;
+    <button class="secondary" id="print-btn">Stampa</button>
+  </div>
+
+  <div class="form-card">
+    <h2>Nuova semina</h2>
+    <div class="form-row">
+      <div class="field" style="flex: 2;">
+        <label for="plant-name">Pianta (qualsiasi nome)</label>
+        <input type="text" id="plant-name" list="plant-suggestions" placeholder="Es. Pomodori, Girasoli, Funghi...">
+        <datalist id="plant-suggestions"></datalist>
+      </div>
+      <div class="field">
+        <label for="plant-date">Data semina</label>
+        <input type="date" id="plant-date">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label for="plant-days">Giorni a maturazione</label>
+        <input type="number" id="plant-days" min="1">
+      </div>
+      <div class="field">
+        <label for="plant-depth">Profondità (cm)</label>
+        <input type="number" id="plant-depth" min="0" step="0.5">
+      </div>
+      <div class="field">
+        <label for="plant-spacing">Distanza (cm)</label>
+        <input type="number" id="plant-spacing" min="0">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label for="plant-temp">Temperatura ideale (°C)</label>
+        <input type="text" id="plant-temp" placeholder="es. 18-25">
+      </div>
+      <div class="field">
+        <label for="plant-water">Annaffiatura</label>
+        <input type="text" id="plant-water" placeholder="es. ogni 2 giorni">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field" style="flex: 2;">
+        <label for="plant-note">Note personali (facoltativo)</label>
+        <textarea id="plant-note" placeholder="Es. varietà, dove l'hai piantata, osservazioni..."></textarea>
+      </div>
+      <div class="field">
+        <label for="plant-photo">Foto (facoltativo)</label>
+        <input type="file" id="plant-photo" accept="image/*">
+      </div>
+    </div>
+    <p class="season-info" id="season-info"></p>
+    <p class="error" id="form-error" style="display:none;"></p>
+    <button id="add-btn">+ Aggiungi semina</button>
+  </div>
+
+  <div id="plant-list" class="plants"></div>
+  <p class="empty" id="empty-state">Nessuna semina registrata. Scrivi il nome di una pianta qui sopra per iniziare.</p>
+</main>
+
+<footer>
+  I tuoi dati (compresi note e foto) restano salvati su questo dispositivo, in questo browser.<br>
+  Manca qualcosa o hai bisogno di un consiglio? Scrivi a <a href="mailto:albasolidale@gmail.com" style="color: var(--leaf-dark);">albasolidale@gmail.com</a>
+</footer>
+
+<script>
+(function() {
+  var STORAGE_KEY = 'quaderno-orto-piante';
+  var HISTORY_KEY = 'quaderno-orto-storico';
+  var MONTHS = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+
+  var COMPANIONS = {
+    'pomodori': { good: ['basilico', 'carote', 'cipolle', 'prezzemolo'], bad: ['cavoli', 'finocchi', 'patate'] },
+    'basilico': { good: ['pomodori', 'peperoni'], bad: [] },
+    'cavoli': { good: ['sedano', 'cipolle', 'patate'], bad: ['fragole', 'pomodori'] },
+    'carote': { good: ['cipolle', 'piselli', 'pomodori'], bad: ['aneto'] },
+    'cipolle': { good: ['carote', 'bietole', 'cavoli'], bad: ['fagioli', 'piselli', 'fave'] },
+    'fagioli': { good: ['carote', 'cetrioli', 'mais'], bad: ['cipolle', 'aglio', 'porri'] },
+    'fagiolini': { good: ['carote', 'cetrioli', 'mais'], bad: ['cipolle', 'aglio', 'porri'] },
+    'patate': { good: ['fagioli', 'mais', 'cavoli'], bad: ['pomodori', 'zucca', 'cetrioli'] },
+    'zucchine': { good: ['mais', 'fagioli'], bad: ['patate'] },
+    'fragole': { good: ['insalata', 'spinaci', 'aglio'], bad: ['cavoli'] },
+    'aglio': { good: ['fragole', 'pomodori', 'carote'], bad: ['fagioli', 'piselli'] },
+    'porri': { good: ['carote', 'sedano'], bad: ['fagioli'] },
+    'sedano': { good: ['porri', 'cavoli', 'pomodori'], bad: [] },
+    'peperoni': { good: ['basilico', 'cipolle'], bad: ['fagioli'] },
+    'melanzane': { good: ['fagiolini', 'peperoni'], bad: [] },
+    'piselli': { good: ['carote', 'ravanelli', 'cetrioli'], bad: ['cipolle', 'aglio'] },
+    'mais': { good: ['fagioli', 'zucchine', 'zucca'], bad: [] }
+  };
+
+  var CATALOG = {
+    'Pomodori': { days: 80, sowMonths: [3, 4, 5], depth: 1, spacing: 50, temp: '18-27', water: 'ogni 2 giorni' },
+    'Zucchine': { days: 50, sowMonths: [4, 5], depth: 2, spacing: 80, temp: '18-25', water: 'ogni 2 giorni' },
+    'Zucca': { days: 110, sowMonths: [4, 5], depth: 3, spacing: 100, temp: '18-25', water: 'ogni 3 giorni' },
+    'Insalata': { days: 45, sowMonths: [2, 3, 4, 8, 9], depth: 0.5, spacing: 25, temp: '12-20', water: 'ogni 1-2 giorni' },
+    'Lattuga': { days: 50, sowMonths: [2, 3, 4, 8, 9], depth: 0.5, spacing: 25, temp: '12-20', water: 'ogni 1-2 giorni' },
+    'Rucola': { days: 30, sowMonths: [3, 4, 5, 9], depth: 0.5, spacing: 10, temp: '12-20', water: 'ogni 1-2 giorni' },
+    'Spinaci': { days: 45, sowMonths: [2, 3, 9, 10], depth: 2, spacing: 10, temp: '10-18', water: 'ogni 2 giorni' },
+    'Peperoni': { days: 75, sowMonths: [3, 4], depth: 1, spacing: 40, temp: '20-28', water: 'ogni 2 giorni' },
+    'Peperoncino': { days: 90, sowMonths: [3, 4], depth: 1, spacing: 40, temp: '20-28', water: 'ogni 2-3 giorni' },
+    'Melanzane': { days: 80, sowMonths: [3, 4], depth: 1, spacing: 50, temp: '20-28', water: 'ogni 2 giorni' },
+    'Carote': { days: 70, sowMonths: [2, 3, 4, 7, 8], depth: 1, spacing: 5, temp: '15-22', water: 'ogni 3-4 giorni' },
+    'Sedano': { days: 95, sowMonths: [3, 4, 5], depth: 0.5, spacing: 25, temp: '15-21', water: 'ogni 2 giorni' },
+    'Finocchi': { days: 90, sowMonths: [6, 7], depth: 1, spacing: 25, temp: '15-20', water: 'ogni 3 giorni' },
+    'Fagiolini': { days: 60, sowMonths: [4, 5, 6], depth: 3, spacing: 10, temp: '18-25', water: 'ogni 2-3 giorni' },
+    'Fagioli': { days: 90, sowMonths: [4, 5], depth: 4, spacing: 15, temp: '18-25', water: 'ogni 3 giorni' },
+    'Piselli': { days: 65, sowMonths: [2, 3, 9, 10], depth: 4, spacing: 5, temp: '13-18', water: 'ogni 3-4 giorni' },
+    'Fave': { days: 100, sowMonths: [10, 11, 2], depth: 5, spacing: 20, temp: '10-18', water: 'ogni 4-5 giorni' },
+    'Basilico': { days: 60, sowMonths: [4, 5, 6], depth: 0.5, spacing: 25, temp: '18-26', water: 'ogni 2 giorni' },
+    'Prezzemolo': { days: 70, sowMonths: [3, 4, 8, 9], depth: 1, spacing: 15, temp: '15-22', water: 'ogni 2-3 giorni' },
+    'Rosmarino': { days: 90, sowMonths: [3, 4, 9], depth: 0.5, spacing: 40, temp: '15-25', water: 'ogni 7-10 giorni' },
+    'Salvia': { days: 90, sowMonths: [3, 4], depth: 0.5, spacing: 40, temp: '15-25', water: 'ogni 7 giorni' },
+    'Menta': { days: 60, sowMonths: [3, 4, 5], depth: 0.5, spacing: 30, temp: '15-22', water: 'ogni 2-3 giorni' },
+    'Origano': { days: 80, sowMonths: [4, 5], depth: 0.3, spacing: 25, temp: '18-25', water: 'ogni 5-7 giorni' },
+    'Timo': { days: 80, sowMonths: [3, 4], depth: 0.3, spacing: 25, temp: '18-25', water: 'ogni 6-8 giorni' },
+    'Cipolle': { days: 100, sowMonths: [8, 9, 2, 3], depth: 2, spacing: 10, temp: '13-24', water: 'ogni 4 giorni' },
+    'Aglio': { days: 180, sowMonths: [10, 11], depth: 4, spacing: 12, temp: '10-20', water: 'ogni 5-7 giorni' },
+    'Porri': { days: 120, sowMonths: [3, 4, 5], depth: 1, spacing: 15, temp: '13-24', water: 'ogni 3-4 giorni' },
+    'Patate': { days: 90, sowMonths: [2, 3], depth: 10, spacing: 30, temp: '15-20', water: 'ogni 4-5 giorni' },
+    'Cetrioli': { days: 55, sowMonths: [4, 5], depth: 2, spacing: 60, temp: '18-25', water: 'ogni 1-2 giorni' },
+    'Ravanelli': { days: 25, sowMonths: [2, 3, 4, 9, 10], depth: 1, spacing: 5, temp: '10-18', water: 'ogni 2 giorni' },
+    'Bietole': { days: 55, sowMonths: [3, 4, 8, 9], depth: 2, spacing: 25, temp: '15-22', water: 'ogni 2-3 giorni' },
+    'Cavolfiori': { days: 90, sowMonths: [7, 8], depth: 1, spacing: 60, temp: '15-20', water: 'ogni 3 giorni' },
+    'Cavoli': { days: 100, sowMonths: [3, 4, 7, 8], depth: 1, spacing: 50, temp: '15-20', water: 'ogni 3 giorni' },
+    'Broccoli': { days: 85, sowMonths: [7, 8], depth: 1, spacing: 50, temp: '15-20', water: 'ogni 3 giorni' },
+    'Rape': { days: 50, sowMonths: [3, 4, 8, 9], depth: 1, spacing: 10, temp: '10-18', water: 'ogni 3 giorni' },
+    'Barbabietole': { days: 60, sowMonths: [3, 4, 8], depth: 2, spacing: 10, temp: '15-22', water: 'ogni 3-4 giorni' },
+    'Mais': { days: 90, sowMonths: [4, 5], depth: 3, spacing: 30, temp: '18-27', water: 'ogni 2 giorni' },
+    'Fragole': { days: 60, sowMonths: [3, 4, 9, 10], depth: 1, spacing: 30, temp: '15-25', water: 'ogni 2 giorni' },
+    'Meloni': { days: 90, sowMonths: [4, 5], depth: 2, spacing: 100, temp: '20-28', water: 'ogni 2 giorni' },
+    'Angurie': { days: 90, sowMonths: [4, 5], depth: 2, spacing: 120, temp: '20-28', water: 'ogni 2 giorni' },
+    'Girasoli': { days: 90, sowMonths: [4, 5], depth: 2, spacing: 45, temp: '18-27', water: 'ogni 3-4 giorni' },
+    'Zinnie': { days: 70, sowMonths: [4, 5], depth: 1, spacing: 30, temp: '18-27', water: 'ogni 2-3 giorni' },
+    'Tulipani': { days: 120, sowMonths: [9, 10], depth: 12, spacing: 12, temp: '8-16', water: 'ogni 5-7 giorni' },
+    'Petunie': { days: 70, sowMonths: [3, 4], depth: 0.3, spacing: 25, temp: '18-25', water: 'ogni 2 giorni' },
+    'Gerani': { days: 90, sowMonths: [3, 4], depth: 0.5, spacing: 30, temp: '15-25', water: 'ogni 3 giorni' },
+    'Rose': { days: 120, sowMonths: [3, 4, 10, 11], depth: 3, spacing: 60, temp: '15-25', water: 'ogni 3-4 giorni' },
+    'Dalie': { days: 100, sowMonths: [4, 5], depth: 10, spacing: 40, temp: '18-25', water: 'ogni 3 giorni' },
+    'Margherite': { days: 80, sowMonths: [3, 4, 9], depth: 0.5, spacing: 30, temp: '15-24', water: 'ogni 3-4 giorni' },
+    'Lavanda': { days: 120, sowMonths: [3, 4, 9], depth: 0.3, spacing: 40, temp: '15-28', water: 'ogni 7-10 giorni' },
+    'Narcisi': { days: 100, sowMonths: [9, 10], depth: 10, spacing: 12, temp: '8-16', water: 'ogni 6-8 giorni' },
+    'Gigli': { days: 100, sowMonths: [3, 4, 10], depth: 15, spacing: 25, temp: '15-24', water: 'ogni 4-5 giorni' },
+    'Funghi champignon': { days: 21, sowMonths: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], depth: 2, spacing: 15, temp: '16-20', water: 'nebulizzare ogni giorno' },
+    'Funghi pleurotus': { days: 18, sowMonths: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], depth: 2, spacing: 15, temp: '15-24', water: 'nebulizzare ogni giorno' },
+    'Funghi cardoncelli': { days: 25, sowMonths: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], depth: 2, spacing: 15, temp: '16-22', water: 'nebulizzare ogni giorno' },
+    'Funghi shiitake': { days: 180, sowMonths: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], depth: 3, spacing: 20, temp: '10-24', water: 'nebulizzare 2 volte al giorno' }
+  };
+
+  var CATEGORY_ICONS = {
+    'fruit': '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="23" r="13" fill="#c9862e"/><path d="M20 10 Q22 5 27 6" stroke="#4a7c3c" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="24" cy="7" rx="4" ry="2.5" fill="#4a7c3c"/></svg>',
+    'leafy': '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><path d="M20 34 C10 30 8 18 14 8 C20 18 20 26 20 34Z" fill="#4a7c3c"/><path d="M20 34 C30 30 32 18 26 8 C20 18 20 26 20 34Z" fill="#639922"/><line x1="20" y1="34" x2="20" y2="14" stroke="#2f5225" stroke-width="1.5"/></svg>',
+    'root': '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><path d="M17 8 L23 8 L21 30 Q20 35 19 30 Z" fill="#c9862e"/><path d="M20 8 Q20 2 20 -1" stroke="#639922" stroke-width="0" fill="none"/><path d="M15 9 Q20 2 25 9" fill="none" stroke="#639922" stroke-width="3" stroke-linecap="round"/><path d="M17.5 9 L17 20" stroke="#a3672a" stroke-width="1" stroke-linecap="round"/><path d="M22.5 9 L23 20" stroke="#a3672a" stroke-width="1" stroke-linecap="round"/></svg>',
+    'legume': '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><path d="M9 14 Q9 8 15 8 Q31 8 31 22 Q31 32 21 32 Q9 32 9 20 Q9 16 9 14Z" fill="#639922"/><circle cx="16" cy="16" r="3.2" fill="#3b6d11"/><circle cx="22" cy="19" r="3.2" fill="#3b6d11"/><circle cx="16" cy="24" r="3.2" fill="#3b6d11"/></svg>',
+    'herb': '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><line x1="20" y1="34" x2="20" y2="10" stroke="#3b6d11" stroke-width="2"/><ellipse cx="14" cy="16" rx="6" ry="3.5" fill="#639922" transform="rotate(-30 14 16)"/><ellipse cx="26" cy="16" rx="6" ry="3.5" fill="#639922" transform="rotate(30 26 16)"/><ellipse cx="14" cy="24" rx="6" ry="3.5" fill="#4a7c3c" transform="rotate(-30 14 24)"/><ellipse cx="26" cy="24" rx="6" ry="3.5" fill="#4a7c3c" transform="rotate(30 26 24)"/></svg>',
+    'flower': '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><line x1="20" y1="34" x2="20" y2="20" stroke="#4a7c3c" stroke-width="2"/><circle cx="20" cy="13" r="4" fill="#c9862e"/><ellipse cx="12" cy="13" rx="5" ry="3.5" fill="#d4537e"/><ellipse cx="28" cy="13" rx="5" ry="3.5" fill="#d4537e"/><ellipse cx="20" cy="6" rx="3.5" ry="5" fill="#d4537e"/><ellipse cx="20" cy="19" rx="3.5" ry="5" fill="#d4537e"/></svg>',
+    'mushroom': '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><rect x="17" y="20" width="6" height="14" rx="2" fill="#f2e8dc"/><path d="M8 20 Q8 8 20 8 Q32 8 32 20 Z" fill="#a3672a"/><circle cx="14" cy="14" r="1.6" fill="#f2e8dc"/><circle cx="24" cy="12" r="1.4" fill="#f2e8dc"/><circle cx="20" cy="17" r="1.2" fill="#f2e8dc"/></svg>',
+    'tuber': '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><ellipse cx="20" cy="22" rx="13" ry="10" fill="#a3672a"/><circle cx="14" cy="19" r="1.3" fill="#6b4a35"/><circle cx="24" cy="24" r="1.3" fill="#6b4a35"/><circle cx="20" cy="17" r="1.1" fill="#6b4a35"/></svg>'
+  };
+
+  var PLANT_CATEGORY = {
+    'Pomodori': 'fruit',
+    'Zucchine': 'fruit',
+    'Zucca': 'fruit',
+    'Peperoni': 'fruit',
+    'Peperoncino': 'fruit',
+    'Melanzane': 'fruit',
+    'Cetrioli': 'fruit',
+    'Fragole': 'fruit',
+    'Meloni': 'fruit',
+    'Angurie': 'fruit',
+    'Mais': 'fruit',
+    'Insalata': 'leafy',
+    'Lattuga': 'leafy',
+    'Rucola': 'leafy',
+    'Spinaci': 'leafy',
+    'Bietole': 'leafy',
+    'Cavolfiori': 'leafy',
+    'Cavoli': 'leafy',
+    'Broccoli': 'leafy',
+    'Carote': 'root',
+    'Sedano': 'root',
+    'Finocchi': 'root',
+    'Rape': 'root',
+    'Barbabietole': 'root',
+    'Ravanelli': 'root',
+    'Cipolle': 'root',
+    'Aglio': 'root',
+    'Porri': 'root',
+    'Fagiolini': 'legume',
+    'Fagioli': 'legume',
+    'Piselli': 'legume',
+    'Fave': 'legume',
+    'Basilico': 'herb',
+    'Prezzemolo': 'herb',
+    'Rosmarino': 'herb',
+    'Salvia': 'herb',
+    'Menta': 'herb',
+    'Origano': 'herb',
+    'Timo': 'herb',
+    'Patate': 'tuber',
+    'Girasoli': 'flower',
+    'Zinnie': 'flower',
+    'Tulipani': 'flower',
+    'Petunie': 'flower',
+    'Gerani': 'flower',
+    'Rose': 'flower',
+    'Dalie': 'flower',
+    'Margherite': 'flower',
+    'Lavanda': 'flower',
+    'Narcisi': 'flower',
+    'Gigli': 'flower',
+    'Funghi champignon': 'mushroom',
+    'Funghi pleurotus': 'mushroom',
+    'Funghi cardoncelli': 'mushroom',
+    'Funghi shiitake': 'mushroom'
+  };
+
+  var plants = [];
+  var history = [];
+  var nextId = 1;
+  var pendingPhoto = '';
+
+  try {
+    var saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      var parsed = JSON.parse(saved);
+      plants = parsed.plants || [];
+      nextId = parsed.nextId || 1;
+    }
+  } catch (e) { plants = []; }
+
+  try {
+    var savedHistory = localStorage.getItem(HISTORY_KEY);
+    if (savedHistory) history = JSON.parse(savedHistory) || [];
+  } catch (e) { history = []; }
+
+  var nameInput = document.getElementById('plant-name');
+  var dateInput = document.getElementById('plant-date');
+  var daysInput = document.getElementById('plant-days');
+  var depthInput = document.getElementById('plant-depth');
+  var spacingInput = document.getElementById('plant-spacing');
+  var tempInput = document.getElementById('plant-temp');
+  var waterInput = document.getElementById('plant-water');
+  var noteInput = document.getElementById('plant-note');
+  var photoInput = document.getElementById('plant-photo');
+  var addBtn = document.getElementById('add-btn');
+  var exportBtn = document.getElementById('export-btn');
+  var printBtn = document.getElementById('print-btn');
+  var list = document.getElementById('plant-list');
+  var errorEl = document.getElementById('form-error');
+  var emptyEl = document.getElementById('empty-state');
+  var seasonInfo = document.getElementById('season-info');
+  var suggestions = document.getElementById('plant-suggestions');
+  var readyBanner = document.getElementById('ready-banner');
+  var rotationBanner = document.getElementById('rotation-banner');
+  var companionBanner = document.getElementById('companion-banner');
+
+  Object.keys(CATALOG).forEach(function(name) {
+    var opt = document.createElement('option');
+    opt.value = name;
+    suggestions.appendChild(opt);
+  });
+
+  function toLocalISO(d) {
+    var y = d.getFullYear();
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+
+  var today = new Date();
+  today.setHours(0,0,0,0);
+  dateInput.value = toLocalISO(today);
+
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ plants: plants, nextId: nextId })); } catch (e) {
+      showError('Attenzione: non riesco a salvare (forse per una foto troppo grande). Prova con una foto più piccola.');
+    }
+  }
+  function saveHistory() {
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch (e) {}
+  }
+
+  function monthRangeLabel(months) { return months.map(function(m) { return MONTHS[m]; }).join(', '); }
+
+  function lookup(name) {
+    var key = Object.keys(CATALOG).filter(function(k) { return k.toLowerCase() === name.trim().toLowerCase(); })[0];
+    return key ? CATALOG[key] : null;
+  }
+
+  function nearestSowStart(sowMonths) {
+    var now = new Date();
+    now.setHours(0,0,0,0);
+    var thisMonth = now.getMonth();
+    var thisYear = now.getFullYear();
+    if (sowMonths.indexOf(thisMonth) !== -1) return new Date(thisYear, thisMonth, 1);
+    var sorted = sowMonths.slice().sort(function(a,b){ return a-b; });
+    for (var i = 0; i < sorted.length; i++) {
+      if (sorted[i] > thisMonth) return new Date(thisYear, sorted[i], 1);
+    }
+    return new Date(thisYear + 1, sorted[0], 1);
+  }
+
+  var dateManuallyEdited = false;
+  dateInput.addEventListener('input', function() { dateManuallyEdited = true; });
+
+  function checkCompanions(name) {
+    var key = name.trim().toLowerCase();
+    var info = COMPANIONS[key];
+    var activeNames = plants.map(function(p) { return p.name.trim().toLowerCase(); });
+    if (!info) { companionBanner.style.display = 'none'; return; }
+    var badPresent = info.bad.filter(function(b) { return activeNames.indexOf(b) !== -1; });
+    var goodPresent = info.good.filter(function(g) { return activeNames.indexOf(g) !== -1; });
+    if (badPresent.length) {
+      companionBanner.textContent = 'Attenzione: ' + name + ' di solito non va d\'accordo con ' + badPresent.join(', ') + ' nello stesso orto.';
+      companionBanner.style.display = 'block';
+    } else if (goodPresent.length) {
+      companionBanner.textContent = 'Buona notizia: ' + name + ' cresce bene vicino a ' + goodPresent.join(', ') + ', che hai già in elenco.';
+      companionBanner.style.display = 'block';
+    } else {
+      companionBanner.style.display = 'none';
+    }
+  }
+
+  function checkRotation(name) {
+    var lastYear = new Date().getFullYear() - 1;
+    var found = history.filter(function(h) {
+      return h.name.trim().toLowerCase() === name.trim().toLowerCase() && h.year === lastYear;
+    });
+    if (found.length) {
+      rotationBanner.textContent = 'Hai già seminato ' + name + ' l\'anno scorso: per la rotazione delle colture, se possibile cambiala di posto nell\'orto quest\'anno.';
+      rotationBanner.style.display = 'block';
+    } else {
+      rotationBanner.style.display = 'none';
+    }
+  }
+
+  nameInput.addEventListener('input', function() {
+    var c = lookup(nameInput.value);
+    if (c) {
+      daysInput.value = c.days;
+      depthInput.value = c.depth;
+      spacingInput.value = c.spacing;
+      tempInput.value = c.temp;
+      waterInput.value = c.water;
+      if (!dateManuallyEdited) {
+        dateInput.value = toLocalISO(nearestSowStart(c.sowMonths));
+      }
+      seasonInfo.textContent = 'Periodo di semina consigliato: ' + monthRangeLabel(c.sowMonths) + '. Tutti i dati già suggeriti, puoi correggerli.';
+    } else if (nameInput.value.trim()) {
+      seasonInfo.textContent = 'Pianta non in elenco: scrivi tu data, giorni, profondità, distanza, temperatura e annaffiatura qui sotto.';
+    } else {
+      seasonInfo.textContent = '';
+    }
+    if (nameInput.value.trim()) {
+      checkCompanions(nameInput.value.trim());
+      checkRotation(nameInput.value.trim());
+    } else {
+      companionBanner.style.display = 'none';
+      rotationBanner.style.display = 'none';
+    }
+    clearError();
+  });
+
+  photoInput.addEventListener('change', function() {
+    var file = photoInput.files[0];
+    if (!file) { pendingPhoto = ''; return; }
+    if (file.size > 1500000) {
+      showError('La foto è troppo grande (oltre 1.5 MB): scegline una più piccola o fai uno screenshot ridotto.');
+      photoInput.value = '';
+      pendingPhoto = '';
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function(e) { pendingPhoto = e.target.result; clearError(); };
+    reader.readAsDataURL(file);
+  });
+
+  function showError(msg) { errorEl.textContent = msg; errorEl.style.display = 'block'; }
+  function clearError() { errorEl.style.display = 'none'; }
+  function daysBetween(a, b) { return Math.round((b - a) / 86400000); }
+  function formatDate(d) { return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' }); }
+  function escapeHtml(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+  function stageColor(pct) {
+    if (pct >= 100) return { bg: 'var(--ripe-light)', text: 'var(--ripe)', label: 'Pronto per il raccolto' };
+    if (pct >= 70) return { bg: 'var(--warn-bg)', text: 'var(--warn-text)', label: 'Quasi pronto' };
+    return { bg: 'var(--leaf-light)', text: 'var(--leaf-dark)', label: 'In crescita' };
+  }
+
+  function fertilizeStatus(p) {
+    if (!p.fertilizeEveryDays || !p.lastFertilized) return null;
+    var last = new Date(p.lastFertilized);
+    var next = new Date(last.getTime() + p.fertilizeEveryDays * 86400000);
+    var remaining = daysBetween(today, next);
+    return { next: next, remaining: remaining, due: remaining <= 0 };
+  }
+
+  function render() {
+    list.innerHTML = '';
+    emptyEl.style.display = plants.length === 0 ? 'block' : 'none';
+
+    var sorted = plants.slice().sort(function(a, b) { return new Date(a.date) - new Date(b.date); });
+    var readyNames = [];
+
+    sorted.forEach(function(p) {
+      var sown = new Date(p.date);
+      var harvest = new Date(sown.getTime() + p.days * 86400000);
+      var elapsed = daysBetween(sown, today);
+      var pct = Math.max(0, Math.min(100, Math.round((elapsed / p.days) * 100)));
+      var remaining = Math.max(0, daysBetween(today, harvest));
+      var isReady = pct >= 100;
+      if (isReady) readyNames.push(p.name);
+
+      var details = [];
+      if (p.depth) details.push(p.depth + ' cm profondità');
+      if (p.spacing) details.push(p.spacing + ' cm distanza');
+      if (p.temp) details.push(p.temp + ' °C');
+      if (p.water) details.push('annaffia ' + p.water);
+
+      var fert = fertilizeStatus(p);
+      var fertHtml = '';
+      if (fert) {
+        fertHtml = '<div class="plant-fert' + (fert.due ? ' due' : '') + '">' +
+          (fert.due ? 'È ora di concimare!' : 'Prossima concimazione tra ' + fert.remaining + ' giorni') + '</div>';
+      }
+
+      var harvestHtml = '';
+      if (p.harvestLog && p.harvestLog.length) {
+        var totalQty = p.harvestLog.reduce(function(s, h) { return s + (Number(h.qty) || 0); }, 0);
+        harvestHtml = '<div class="plant-harvests">Raccolti registrati: ' + p.harvestLog.length +
+          (totalQty ? ' · totale ' + totalQty : '') + '</div>';
+      }
+
+      var card = document.createElement('div');
+      card.className = 'plant-card' + (isReady ? ' ready' : '');
+      var cat = PLANT_CATEGORY[p.name] || PLANT_CATEGORY[Object.keys(PLANT_CATEGORY).filter(function(k){return k.toLowerCase()===p.name.toLowerCase();})[0]];
+      var iconHtml = '';
+      if (p.photo) {
+        iconHtml = '<img class="plant-photo" src="' + p.photo + '" alt="Foto di ' + escapeHtml(p.name) + '">';
+      } else if (cat && CATEGORY_ICONS[cat]) {
+        iconHtml = '<span class="plant-photo" style="display:flex;align-items:center;justify-content:center;background:var(--soil-light);">' + CATEGORY_ICONS[cat] + '</span>';
+      }
+      card.innerHTML =
+        '<div class="plant-head">' +
+          iconHtml +
+          '<div style="flex:1;">' +
+            '<div class="plant-name">' + escapeHtml(p.name) + '</div>' +
+            '<div class="plant-date">seminato il ' + formatDate(sown) + '</div>' +
+          '</div>' +
+          '<button class="del" data-id="' + p.id + '" aria-label="Rimuovi ' + escapeHtml(p.name) + '">&#10005;</button>' +
+        '</div>' +
+        (details.length ? '<div class="plant-details">' + details.join(' · ') + '</div>' : '') +
+        (p.note ? '<div class="plant-note">' + escapeHtml(p.note) + '</div>' : '') +
+        '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%;"></div></div>' +
+        '<div class="plant-foot">' +
+          '<span class="badge">' + (isReady ? 'pronto!' : pct + '% cresciuto') + '</span>' +
+          '<span>' + (remaining > 0 ? remaining + ' giorni al raccolto' : 'raccolta stimata: ' + formatDate(harvest)) + '</span>' +
+        '</div>' +
+        fertHtml + harvestHtml +
+        '<div class="actions-row">' +
+          '<button class="secondary harvest-toggle" data-id="' + p.id + '">Registra raccolto</button>' +
+          '<button class="secondary fert-toggle" data-id="' + p.id + '">Segna concimazione</button>' +
+        '</div>' +
+        '<div class="harvest-form" id="harvest-form-' + p.id + '">' +
+          '<input type="number" min="0" placeholder="Quantità" id="harvest-qty-' + p.id + '">' +
+          '<button class="secondary harvest-confirm" data-id="' + p.id + '">Conferma</button>' +
+        '</div>' +
+        '<div class="fert-form" id="fert-form-' + p.id + '">' +
+          '<input type="date" id="fert-date-' + p.id + '" value="' + toLocalISO(today) + '">' +
+          '<input type="number" min="1" placeholder="ogni quanti giorni" id="fert-every-' + p.id + '" value="' + (p.fertilizeEveryDays || 20) + '">' +
+          '<button class="secondary fert-confirm" data-id="' + p.id + '">Conferma</button>' +
+        '</div>';
+      list.appendChild(card);
+    });
+
+    if (readyNames.length > 0) {
+      readyBanner.textContent = 'Oggi è pronta la raccolta di: ' + readyNames.join(', ') + '.';
+      readyBanner.style.display = 'block';
+    } else {
+      readyBanner.style.display = 'none';
+    }
+
+    list.querySelectorAll('.del').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var id = Number(btn.getAttribute('data-id'));
+        var p = plants.filter(function(pl) { return pl.id === id; })[0];
+        if (p) history.push({ name: p.name, year: new Date(p.date).getFullYear(), date: p.date });
+        plants = plants.filter(function(pl) { return pl.id !== id; });
+        save();
+        saveHistory();
+        render();
+      });
+    });
+
+    list.querySelectorAll('.harvest-toggle').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var el = document.getElementById('harvest-form-' + btn.getAttribute('data-id'));
+        el.style.display = el.style.display === 'flex' ? 'none' : 'flex';
+      });
+    });
+    list.querySelectorAll('.fert-toggle').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var el = document.getElementById('fert-form-' + btn.getAttribute('data-id'));
+        el.style.display = el.style.display === 'flex' ? 'none' : 'flex';
+      });
+    });
+    list.querySelectorAll('.harvest-confirm').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var id = Number(btn.getAttribute('data-id'));
+        var qtyInput = document.getElementById('harvest-qty-' + id);
+        var qty = Number(qtyInput.value) || 0;
+        var p = plants.filter(function(pl) { return pl.id === id; })[0];
+        if (p) {
+          if (!p.harvestLog) p.harvestLog = [];
+          p.harvestLog.push({ date: toLocalISO(today), qty: qty });
+          save();
+          render();
+        }
+      });
+    });
+    list.querySelectorAll('.fert-confirm').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var id = Number(btn.getAttribute('data-id'));
+        var dateEl = document.getElementById('fert-date-' + id);
+        var everyEl = document.getElementById('fert-every-' + id);
+        var p = plants.filter(function(pl) { return pl.id === id; })[0];
+        if (p) {
+          p.lastFertilized = dateEl.value;
+          p.fertilizeEveryDays = Number(everyEl.value) || 20;
+          save();
+          render();
+        }
+      });
+    });
+  }
+
+  function addPlant() {
+    var name = nameInput.value.trim();
+    var date = dateInput.value;
+    var days = Number(daysInput.value);
+    var depth = Number(depthInput.value) || 0;
+    var spacing = Number(spacingInput.value) || 0;
+    var temp = tempInput.value.trim();
+    var water = waterInput.value.trim();
+    var note = noteInput.value.trim();
+
+    if (!name) { showError('Scrivi il nome della pianta.'); return; }
+    if (!date) { showError('Scegli la data di semina.'); return; }
+    if (!days || days <= 0) { showError('Scrivi i giorni a maturazione.'); return; }
+
+    clearError();
+    plants.push({
+      id: nextId++, name: name, date: date, days: days, depth: depth, spacing: spacing,
+      temp: temp, water: water, note: note, photo: pendingPhoto,
+      lastFertilized: '', fertilizeEveryDays: 0, harvestLog: []
+    });
+    history.push({ name: name, year: new Date(date).getFullYear(), date: date });
+    save();
+    saveHistory();
+
+    nameInput.value = '';
+    daysInput.value = '';
+    depthInput.value = '';
+    spacingInput.value = '';
+    tempInput.value = '';
+    waterInput.value = '';
+    noteInput.value = '';
+    photoInput.value = '';
+    pendingPhoto = '';
+    seasonInfo.textContent = '';
+    companionBanner.style.display = 'none';
+    rotationBanner.style.display = 'none';
+    dateManuallyEdited = false;
+    nameInput.focus();
+    render();
+  }
+
+  addBtn.addEventListener('click', addPlant);
+  [daysInput, depthInput, spacingInput, tempInput, waterInput].forEach(function(el) { el.addEventListener('input', clearError); });
+  [nameInput, dateInput, daysInput, depthInput, spacingInput, tempInput, waterInput].forEach(function(el) {
+    el.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') { e.preventDefault(); addPlant(); }
+    });
+  });
+
+  printBtn.addEventListener('click', function() { window.print(); });
+
+  exportBtn.addEventListener('click', function() {
+    var rows = [['Pianta','Data semina','Giorni a maturazione','Profondità (cm)','Distanza (cm)','Temperatura','Annaffiatura','Note','Ultima concimazione','Raccolti registrati']];
+    plants.forEach(function(p) {
+      rows.push([
+        p.name, p.date, p.days, p.depth, p.spacing, p.temp || '', p.water || '', (p.note || '').replace(/\n/g, ' '),
+        p.lastFertilized || '', (p.harvestLog || []).length
+      ]);
+    });
+    var csv = rows.map(function(r) {
+      return r.map(function(cell) {
+        var s = String(cell).replace(/"/g, '""');
+        return '"' + s + '"';
+      }).join(',');
+    }).join('\n');
+    var blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'quaderno-orto-' + toLocalISO(today) + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  render();
+})();
+</script>
+
+</body>
+</html>
